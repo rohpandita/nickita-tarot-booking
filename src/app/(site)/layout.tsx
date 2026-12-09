@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { NightSky } from "@/components/night-sky";
+import { getSettings } from "@/lib/settings";
 
-export default function SiteLayout({ children }: { children: React.ReactNode }) {
+export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+  const settings = await getSettings();
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-clip bg-[#0b0a14] text-stone-100 selection:bg-rose-300/30">
       <NightSky />
@@ -9,7 +11,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
         <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-5">
           <Link href="/" className="flex items-center gap-2 text-sm font-medium tracking-wide text-stone-200">
             <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-rose-300 to-fuchsia-400 text-[13px] text-[#0b0a14]">✿</span>
-            Evening Sessions
+            {settings.business_name}
           </Link>
           <Link href="/contact" className="text-sm text-stone-400 transition hover:text-white">Contact</Link>
         </div>
