@@ -23,13 +23,13 @@ create table if not exists public.settings (
   hold_minutes        int  not null default 15 check (hold_minutes between 5 and 60),
   -- Opening hours per weekday. Keys: 0 = Sunday ... 6 = Saturday.
   weekly_hours        jsonb not null default '{
-    "0": [],
-    "1": [{"start": "09:00", "end": "17:00"}],
-    "2": [{"start": "09:00", "end": "17:00"}],
-    "3": [{"start": "09:00", "end": "17:00"}],
-    "4": [{"start": "09:00", "end": "17:00"}],
-    "5": [{"start": "09:00", "end": "17:00"}],
-    "6": [{"start": "10:00", "end": "14:00"}]
+    "0": [{"start": "20:00", "end": "22:00"}],
+    "1": [],
+    "2": [],
+    "3": [],
+    "4": [],
+    "5": [],
+    "6": [{"start": "20:00", "end": "22:00"}]
   }'::jsonb,
   updated_at          timestamptz not null default now()
 );
