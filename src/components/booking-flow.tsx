@@ -38,10 +38,11 @@ declare global {
   }
 }
 
-const dateLabel = (date: string) =>
-  new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(
-    new Date(`${date}T00:00:00Z`),
-  );
+function dateParts(date: string) {
+  const d = new Date(`${date}T00:00:00Z`);
+  const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-IN", { ...o, timeZone: "UTC" }).format(d);
+  return { weekday: f({ weekday: "short" }), day: f({ day: "numeric" }), month: f({ month: "short" }) };
+}
 
 function loadCheckoutScript(): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -136,7 +137,7 @@ export function BookingFlow({ dates, timezone, priceLabel, holdMinutes, payments
         prefill: { name: order.customer.name, email: order.customer.email, contact: order.customer.phone },
         notes: { booking_id: order.bookingId },
         timeout: order.holdMinutes * 60, // closes the window when the slot hold ends
-        theme: { color: "#1c1917" },
+        theme: { color: "#f472b6" },
         handler: async (resp: RazorpaySuccess) => {
           // Payment done in the popup. The server verifies it with Razorpay.
           await fetch("/api/payments/verify", {
@@ -171,104 +172,131 @@ export function BookingFlow({ dates, timezone, priceLabel, holdMinutes, payments
 
   if (dates.length === 0) {
     return (
-      <div className="rounded-2xl bg-white p-8 text-stone-600 ring-1 ring-stone-200">
-        There are no dates open for booking right now. Please check back later.
+      <div className="mx-auto max-w-xl rounded-3xl border border-white/10 bg-white/[0.04] p-10 text-center text-stone-400 backdrop-blur-xl">
+        There are no sessions open for booking right now. Please check back soon.
       </div>
     );
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-      <section className="rounded-2xl bg-white p-6 ring-1 ring-stone-200">
-        <h2 className="text-lg font-semibold">1. Choose a date</h2>
-        <div className="mt-4 flex gap-2 overflow-x-auto pb-2">
-          {dates.map((d) => (
-            <button
-              key={d}
-              type="button"
-              onClick={() => chooseDate(d)}
-              className={`shrink-0 rounded-xl px-4 py-3 text-sm ring-1 transition ${
-                d === date ? "bg-stone-900 text-white ring-stone-900" : "bg-white ring-stone-200 hover:ring-stone-400"
-              }`}
-            >
-              {dateLabel(d)}
-            </button>
-          ))}
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <section className={card}>
+        <Step n={1} title="Choose a date" />
+        <div className="mt-5 flex gap-3 overflow-x-auto pb-2 [scrollbar-width:thin]">
+          {dates.map((d) => {
+            const p = dateParts(d);
+            const active = d === date;
+            return (
+              <button
+                key={d}
+                type="button"
+                onClick={() => chooseDate(d)}
+                className={`group flex w-20 shrink-0 flex-col items-center rounded-2xl border px-3 py-3 transition duration-200 ${
+                  active
+                    ? "border-rose-300/60 bg-gradient-to-b from-rose-300/25 to-fuchsia-400/10 shadow-[0_0_30px_-8px_rgba(253,164,175,0.6)]"
+                    : "border-white/10 bg-white/[0.03] hover:-translate-y-0.5 hover:border-white/25"
+                }`}
+              >
+                <span className={`text-[11px] uppercase tracking-widest ${active ? "text-rose-200" : "text-stone-500"}`}>{p.weekday}</span>
+                <span className="mt-1 font-display text-2xl text-white">{p.day}</span>
+                <span className="text-xs text-stone-400">{p.month}</span>
+              </button>
+            );
+          })}
         </div>
 
-        <h2 className="mt-8 text-lg font-semibold">2. Choose a time</h2>
-        <p className="mt-1 text-xs text-stone-500">Times shown in {timezone.replace("_", " ")}</p>
-        <div className="mt-4">
+        <div className="mt-8 flex items-baseline justify-between">
+          <Step n={2} title="Choose a time" />
+          <span className="text-xs text-stone-500">{timezone.replace("_", " ")} time</span>
+        </div>
+        <div className="mt-5 min-h-24">
           {slotsError ? (
-            <p className="text-sm text-red-600">{slotsError}</p>
+            <p className="text-sm text-red-300">{slotsError}</p>
           ) : slots === null ? (
-            <p className="text-sm text-stone-500">Loading times…</p>
-          ) : slots.length === 0 ? (
-            <p className="text-sm text-stone-500">No times left on this date. Please try another day.</p>
-          ) : (
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-              {slots.map((s) => (
-                <button
-                  key={s.start}
-                  type="button"
-                  onClick={() => setSlot(s)}
-                  className={`rounded-lg px-3 py-2 text-sm ring-1 transition ${
-                    slot?.start === s.start
-                      ? "bg-stone-900 text-white ring-stone-900"
-                      : "bg-white ring-stone-200 hover:ring-stone-400"
-                  }`}
-                >
-                  {timeLabel(s.start)}
-                </button>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="h-14 animate-pulse rounded-xl bg-white/[0.05]" />
               ))}
+            </div>
+          ) : slots.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-white/10 p-5 text-center text-sm text-stone-400">
+              All sessions on this date are taken. Try another day.
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {slots.map((s) => {
+                const active = slot?.start === s.start;
+                return (
+                  <button
+                    key={s.start}
+                    type="button"
+                    onClick={() => setSlot(s)}
+                    className={`rounded-xl border px-4 py-3 text-left transition duration-200 ${
+                      active
+                        ? "border-rose-300/70 bg-rose-300 text-[#1a0f1a] shadow-[0_0_30px_-6px_rgba(253,164,175,0.8)]"
+                        : "border-white/10 bg-white/[0.03] text-stone-100 hover:border-rose-200/40 hover:bg-white/[0.06]"
+                    }`}
+                  >
+                    <span className="block text-base font-semibold">{timeLabel(s.start)}</span>
+                    <span className={`block text-xs ${active ? "text-[#1a0f1a]/70" : "text-stone-500"}`}>until {timeLabel(s.end)}</span>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
       </section>
 
-      <section className="rounded-2xl bg-white p-6 ring-1 ring-stone-200">
-        <h2 className="text-lg font-semibold">3. Your details</h2>
+      <section className={card}>
+        <Step n={3} title="Your details" />
         {slot && date ? (
-          <p className="mt-2 rounded-lg bg-stone-100 px-3 py-2 text-sm">
-            {dateLabel(date)} · {timeLabel(slot.start)} – {timeLabel(slot.end)}
-          </p>
+          <div className="mt-4 flex items-center gap-3 rounded-xl border border-rose-200/20 bg-rose-300/10 px-4 py-3 text-sm text-rose-100">
+            <span className="text-lg">✿</span>
+            <span>
+              {dateParts(date).weekday}, {dateParts(date).day} {dateParts(date).month} · {timeLabel(slot.start)} – {timeLabel(slot.end)}
+            </span>
+          </div>
         ) : (
-          <p className="mt-2 text-sm text-stone-500">Pick a date and time first.</p>
+          <p className="mt-4 rounded-xl border border-dashed border-white/10 px-4 py-3 text-sm text-stone-500">
+            Pick a date and time first.
+          </p>
         )}
 
-        <form onSubmit={pay} className="mt-4 space-y-3">
-          <Field label="Full name" required value={form.name} onChange={(v) => setForm({ ...form, name: v })} />
-          <Field label="Email" type="email" required value={form.email} onChange={(v) => setForm({ ...form, email: v })} />
-          <Field label="Phone (optional)" type="tel" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} />
+        <form onSubmit={pay} className="mt-5 space-y-4">
+          <Field label="Full name" required value={form.name} onChange={(v) => setForm({ ...form, name: v })} autoComplete="name" />
+          <Field label="Email" type="email" required value={form.email} onChange={(v) => setForm({ ...form, email: v })} autoComplete="email" />
+          <Field label="Phone (optional)" type="tel" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} autoComplete="tel" />
           <label className="block text-sm">
-            <span className="text-stone-700">Notes (optional)</span>
+            <span className="text-stone-400">Notes (optional)</span>
             <textarea
               value={form.notes}
               maxLength={500}
               rows={2}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 outline-none focus:border-stone-900"
+              className={inputClass}
             />
           </label>
 
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-            <strong>No refunds.</strong> You can cancel your booking using the link in your confirmation email,
-            but payments are not refunded.
-            <label className="mt-2 flex items-start gap-2">
+          <div className="rounded-xl border border-amber-300/20 bg-amber-300/[0.07] p-4 text-sm text-amber-100/90">
+            <p>
+              <strong className="text-amber-200">No refunds.</strong> You can cancel using the link in your confirmation
+              email, but payments are not refunded.
+            </p>
+            <label className="mt-3 flex cursor-pointer items-start gap-2.5">
               <input
                 type="checkbox"
                 required
                 checked={acceptPolicy}
                 onChange={(e) => setAcceptPolicy(e.target.checked)}
-                className="mt-0.5"
+                className="mt-0.5 h-4 w-4 accent-rose-300"
               />
               <span>
                 I agree to the{" "}
-                <Link href="/refund-policy" target="_blank" className="underline">
+                <Link href="/refund-policy" target="_blank" className="underline decoration-amber-200/40 underline-offset-2 hover:text-white">
                   cancellation &amp; refund policy
                 </Link>{" "}
                 and{" "}
-                <Link href="/terms" target="_blank" className="underline">
+                <Link href="/terms" target="_blank" className="underline decoration-amber-200/40 underline-offset-2 hover:text-white">
                   terms
                 </Link>
                 .
@@ -276,27 +304,40 @@ export function BookingFlow({ dates, timezone, priceLabel, holdMinutes, payments
             </label>
           </div>
 
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-300">{error}</p>}
 
           {paymentsEnabled ? (
             <button
               type="submit"
               disabled={!slot || !acceptPolicy || busy}
-              className="w-full rounded-lg bg-stone-900 px-4 py-3 font-medium text-white transition hover:bg-stone-700 disabled:cursor-not-allowed disabled:bg-stone-300"
+              className="group relative w-full overflow-hidden rounded-xl bg-gradient-to-r from-rose-300 via-pink-300 to-fuchsia-300 px-4 py-3.5 font-semibold text-[#1a0f1a] shadow-[0_10px_40px_-10px_rgba(244,114,182,0.7)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:from-stone-700 disabled:via-stone-700 disabled:to-stone-700 disabled:text-stone-400 disabled:shadow-none"
             >
               {busy ? "Opening payment…" : `Pay ${priceLabel} & book`}
             </button>
           ) : (
-            <p className="rounded-lg bg-stone-100 p-3 text-center text-sm text-stone-600">
+            <p className="rounded-xl bg-white/5 p-3 text-center text-sm text-stone-400">
               Online payments are not set up yet. Please check back soon.
             </p>
           )}
           <p className="text-center text-xs text-stone-500">
-            Your time is held for {holdMinutes} minutes while you pay.
+            🔒 Secure payment by Razorpay · your time is held for {holdMinutes} minutes
           </p>
         </form>
       </section>
     </div>
+  );
+}
+
+const card = "min-w-0 rounded-3xl border border-white/10 bg-white/[0.04] p-6 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-7";
+const inputClass =
+  "mt-1.5 w-full rounded-xl border border-white/10 bg-black/20 px-3.5 py-2.5 text-stone-100 outline-none transition placeholder:text-stone-600 focus:border-rose-300/60 focus:ring-4 focus:ring-rose-300/10";
+
+function Step({ n, title }: { n: number; title: string }) {
+  return (
+    <h2 className="flex items-center gap-3 text-lg font-semibold text-white">
+      <span className="grid h-7 w-7 place-items-center rounded-full border border-rose-200/30 bg-rose-300/10 text-sm text-rose-200">{n}</span>
+      {title}
+    </h2>
   );
 }
 
@@ -306,16 +347,18 @@ function Field(props: {
   onChange: (v: string) => void;
   type?: string;
   required?: boolean;
+  autoComplete?: string;
 }) {
   return (
     <label className="block text-sm">
-      <span className="text-stone-700">{props.label}</span>
+      <span className="text-stone-400">{props.label}</span>
       <input
         type={props.type ?? "text"}
         required={props.required}
         value={props.value}
+        autoComplete={props.autoComplete}
         onChange={(e) => props.onChange(e.target.value)}
-        className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 outline-none focus:border-stone-900"
+        className={inputClass}
       />
     </label>
   );

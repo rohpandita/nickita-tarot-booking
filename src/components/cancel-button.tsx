@@ -31,11 +31,11 @@ export function CancelButton({ token }: { token: string }) {
       <button
         onClick={cancel}
         disabled={busy}
-        className="w-full rounded-lg bg-red-600 px-4 py-3 font-medium text-white hover:bg-red-700 disabled:bg-red-300"
+        className="w-full rounded-xl bg-red-500/90 px-4 py-3 font-medium text-white transition hover:bg-red-500 disabled:bg-red-900 disabled:text-red-300"
       >
         {busy ? "Cancelling…" : "Yes, cancel my booking"}
       </button>
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      {error && <p className="mt-2 text-sm text-red-300">{error}</p>}
     </div>
   );
 }

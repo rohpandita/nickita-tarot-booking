@@ -7,7 +7,7 @@ export const metadata = { title: "Admin" };
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const email = await requireAdmin();
   return (
-    <div className="min-h-full">
+    <div className="min-h-screen bg-stone-50 text-stone-900">
       <header className="border-b border-stone-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
           <nav className="flex items-center gap-5 text-sm">
