@@ -100,6 +100,12 @@ exception when duplicate_object or duplicate_table then null; end $$;
 -- Browsers can never read/write these tables directly. Only the server
 -- (using the secret key) can, after doing its own checks.
 -- ---------------------------------------------------------------------
+-- Newer Supabase projects don't auto-grant table access, so grant it to the
+-- server role only.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on public.settings, public.bookings, public.blocked_dates to service_role;
+revoke all on public.settings, public.bookings, public.blocked_dates from anon, authenticated;
+
 alter table public.settings      enable row level security;
 alter table public.blocked_dates enable row level security;
 alter table public.bookings      enable row level security;
